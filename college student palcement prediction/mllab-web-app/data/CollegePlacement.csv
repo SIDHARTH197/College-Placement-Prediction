@@ -1,0 +1,11 @@
+Name,Gender,Age,Education,Specialization,Placement_Status,Salary
+Alice,Female,22,Bachelor's,Computer Science,Placed,60000
+Bob,Male,23,Bachelor's,Information Technology,Placed,65000
+Charlie,Male,21,Bachelor's,Computer Science,Not Placed,0
+David,Male,24,Master's,Data Science,Placed,80000
+Eva,Female,22,Bachelor's,Information Technology,Placed,70000
+Frank,Male,23,Bachelor's,Computer Science,Not Placed,0
+Grace,Female,21,Bachelor's,Data Science,Placed,75000
+Hannah,Female,22,Master's,Computer Science,Placed,72000
+Ian,Male,23,Bachelor's,Information Technology,Not Placed,0
+Judy,Female,24,Master's,Data Science,Placed,85000

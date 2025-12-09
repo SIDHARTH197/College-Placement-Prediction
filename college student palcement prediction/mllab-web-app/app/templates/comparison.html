@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Model Comparison</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body { padding: 28px; background: #f6f8fb; min-height: 100vh; }
+        .table-container { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+        .header { margin-bottom: 14px; }
+        .notes { font-size: 0.9rem; color: #555; }
+        .badge-type { font-weight:600; }
+        .muted { color: #6c757d; }
+        pre.sample { white-space: pre-wrap; font-size: .85rem; margin:0; max-height:120px; overflow:auto; }
+        .controls { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+        .controls .form-control { max-width:320px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header d-flex justify-content-between align-items-start">
+            <div>
+                <h2>Model Comparison</h2>
+                <p class="text-muted mb-0">Detailed side-by-side metrics for each trained model</p>
+            </div>
+            <a href="/" class="btn btn-sm btn-outline-secondary">← Back</a>
+        </div>
+
+        <div class="controls mb-2">
+            <input id="filterInput" class="form-control form-control-sm" placeholder="Search model / feature / value..." />
+            <select id="typeFilter" class="form-select form-select-sm" style="max-width:160px;">
+                <option value="all">All types</option>
+                <option value="Classification">Classification</option>
+                <option value="Regression">Regression</option>
+            </select>
+            <button id="toggleSamples" class="btn btn-sm btn-outline-primary">Toggle Samples</button>
+        </div>
+
+        <div class="table-container">
+            <div class="mb-2">
+                <small class="text-muted">Models: <strong>{{ summary.total_models }}</strong> — Samples: <strong>{{ summary.total_samples }}</strong></small>
+            </div>
+
+            <div class="table-responsive">
+                <table id="compTable" class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Model</th>
+                            <th>Type</th>
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>MSE</th>
+                            <th>R²</th>
+                            <th>Train Time (s)</th>
+                            <th class="sample-col">Sample (one)</th>
+                            <th>Predicted</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in comparison_data %}
+                            {% set name = row.name if row.name is defined else (row.Model if row.Model is defined else '-') %}
+                            {% set mtype = row.type if row.type is defined else (row.Type if row.Type is defined else '-') %}
+                            {% set accuracy = row.accuracy if row.accuracy is defined else (row.Accuracy if row.Accuracy is defined else None) %}
+                            {% set precision = row.precision if row.precision is defined else (row.Precision if row.Precision is defined else None) %}
+                            {% set recall = row.recall if row.recall is defined else (row.Recall if row.Recall is defined else None) %}
+                            {% set f1 = row.f1 if row.f1 is defined else (row['F1-Score'] if row['F1-Score'] is defined else None) %}
+                            {% set mse = row.mse if row.mse is defined else (row.MSE if row.MSE is defined else None) %}
+                            {% set r2 = row.r2 if row.r2 is defined else (row['R² Score'] if row['R² Score'] is defined else (row.R2 if row.R2 is defined else None)) %}
+                            {% set train_time = row.train_time if row.train_time is defined else (row['TrainTime(s)'] if row['TrainTime(s)'] is defined else '-') %}
+                            {% set sample = row.sample if row.sample is defined else (row.Sample if row.Sample is defined else '-') %}
+                            {% set predicted = row.predicted if row.predicted is defined else (row.Predicted if row.Predicted is defined else '-') %}
+                            {% set notes = row.notes if row.notes is defined else (row.Notes if row.Notes is defined else '') %}
+                        <tr data-type="{{ mtype }}">
+                            <td><strong>{{ name }}</strong></td>
+                            <td><span class="badge bg-secondary badge-type">{{ mtype }}</span></td>
+                            <td>{{ accuracy if accuracy is not none else '-' }}</td>
+                            <td>{{ precision if precision is not none else '-' }}</td>
+                            <td>{{ recall if recall is not none else '-' }}</td>
+                            <td>{{ f1 if f1 is not none else '-' }}</td>
+                            <td>{{ mse if mse is not none else '-' }}</td>
+                            <td>{{ r2 if r2 is not none else '-' }}</td>
+                            <td>{{ train_time }}</td>
+                            <td class="sample-col">
+                                {# Removed list layout — show a compact single-line or pre block with values #}
+                                {% if sample is mapping %}
+                                    {# join mapping to "k: v, ..." string #}
+                                    {% set kv_pairs = [] %}
+                                    {% for k,v in sample.items() %}
+                                        {% do kv_pairs.append(k ~ ': ' ~ (v|string)) %}
+                                    {% endfor %}
+                                    <pre class="sample">{{ kv_pairs | join(', ') }}</pre>
+                                {% elif sample is string and sample != '-' %}
+                                    <pre class="sample">{{ sample }}</pre>
+                                {% else %}
+                                    <span class="muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ predicted }}</td>
+                            <td class="notes">{{ notes }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            const input = document.getElementById('filterInput');
+            const typeFilter = document.getElementById('typeFilter');
+            const toggleBtn = document.getElementById('toggleSamples');
+            const sampleCols = document.querySelectorAll('.sample-col');
+            let samplesVisible = true;
+
+            function filterTable(){
+                const q = (input.value || '').toLowerCase();
+                const type = typeFilter.value;
+                document.querySelectorAll('#compTable tbody tr').forEach(tr=>{
+                    const text = tr.innerText.toLowerCase();
+                    const matchesQ = q === '' || text.indexOf(q) !== -1;
+                    const matchesType = type === 'all' || tr.dataset.type === type;
+                    tr.style.display = (matchesQ && matchesType) ? '' : 'none';
+                });
+            }
+
+            input.addEventListener('input', filterTable);
+            typeFilter.addEventListener('change', filterTable);
+
+            toggleBtn.addEventListener('click', ()=>{
+                samplesVisible = !samplesVisible;
+                sampleCols.forEach(td => td.style.display = samplesVisible ? '' : 'none');
+                toggleBtn.textContent = samplesVisible ? 'Hide Samples' : 'Show Samples';
+            });
+
+            // init button text
+            toggleBtn.textContent = 'Hide Samples';
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Performance</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            padding: 30px 20px; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); 
+            min-height: 100vh; 
+        }
+        .container { max-width: 1400px; }
+        .header { 
+            text-align: center; 
+            margin-bottom: 50px; 
+        }
+        .header h1 { 
+            color: #333; 
+            font-weight: 700; 
+            font-size: 2.5rem;
+        }
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .model-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-left: 6px solid #667eea;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .model-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), transparent);
+            border-radius: 50%;
+            transform: translate(30%, -30%);
+        }
+        .model-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        .model-icon {
+            font-size: 2.5rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .model-name {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .model-type {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #667eea;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .model-description {
+            color: #666;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .metrics-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            align-items: center;
+        }
+        .metric-item:last-child {
+            border-bottom: none;
+        }
+        .metric-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 0.95rem;
+        }
+        .metric-value {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        .stats-summary {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .stats-summary h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-brain"></i> Model Performance Dashboard</h1>
+            <p class="text-muted">Comprehensive analysis of all trained ML models</p>
+        </div>
+
+        <a href="/" class="btn btn-outline-secondary back-btn">
+            <i class="fas fa-arrow-left"></i> Back to Home
+        </a>
+
+        <!-- Models Grid -->
+        <div class="models-grid">
+            {% for model in model_details %}
+            <div class="model-card">
+                <div class="model-icon">
+                    <i class="fas {{ model.icon }}"></i>
+                </div>
+                <div class="model-name">{{ model.name }}</div>
+                <span class="model-type">
+                    <i class="fas fa-tag"></i> {{ model.metrics.Type }}
+                </span>
+                <p class="model-description">{{ model.description }}</p>
+                
+                <ul class="metrics-list">
+                    {% for metric_name, metric_value in model.metrics.items() %}
+                        {% if metric_name != 'Type' %}
+                        <li class="metric-item">
+                            <span class="metric-label">{{ metric_name }}</span>
+                            <span class="metric-value">{{ metric_value }}</span>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Summary Section -->
+        <div class="stats-summary">
+            <h3><i class="fas fa-chart-bar"></i> Quick Summary</h3>
+            <div class="row">
+                <div class="col-md-4">
+                    <p><strong>Total Models:</strong> {{ model_details|length }}</p>
+                    <p><strong>Classification Models:</strong> 
+                        {% set count = model_details|selectattr('metrics.Type', 'equalto', 'Classification')|list|length %}
+                        <span class="badge bg-primary">{{ count }}</span>
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>Regression Models:</strong> 
+                        {% set count = model_details|selectattr('metrics.Type', 'equalto', 'Regression')|list|length %}
+                        <span class="badge bg-success">{{ count }}</span>
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <p><strong>Best for Predictions:</strong> <span class="badge bg-warning">XGBoost</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
